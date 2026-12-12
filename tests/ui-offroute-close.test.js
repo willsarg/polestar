@@ -5,8 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { runAddon } = require('./helpers/lua');
 
-test('the off-route line closes with its × and comes back with more quests off the route', () => {
-	const [out] = runAddon({ stubs: ['stub_world.lua'], addons: ['Polestar'], script: `
+const run = (script) => runAddon({ stubs: ['stub_world.lua'], addons: ['Polestar'], script: `
 w = stub.world
 w.addMap(1429, { name = "Elwynn Forest", c = 0, left = 1500, right = -1500, top = 500, bottom = -1500 })
 w.moveTo(1429, 48, 42)
@@ -18,8 +17,6 @@ Polestar.RegisterGuide({ id = "test/off", pack = "test", title = "Off", minLevel
 stub.login()
 stub.fire("QUEST_LOG_UPDATE"); stub.advance(0.6)
 Polestar.Set("ui.shown", true)
-local off = { { quest = 101, title = "A" }, { quest = 102, title = "B" }, { quest = 103, title = "C" } }
-Polestar.RoutePlan.OffRoute = function() return off end
 local GF = Polestar.UI.GuideFrame
 local F = _G.PolestarGuideFrame
 local function line()
@@ -35,6 +32,34 @@ local function line()
 	walk(F)
 	return found
 end
+${script}` }).emitted[0];
+
+test('the off-route notice follows the quest log on the same step (#6141)', () => {
+	const out = run(`
+local function counts()
+	stub.advance(1)
+	local row = line()
+	return { row and #row.psRoom or 0, #Polestar.RoutePlan.OffRoute() }
+end
+for q = 101, 104 do w.onQuest(q, { { required = 2 } }) end
+stub.fire("QUEST_LOG_UPDATE")
+GF.LookAt(2); stub.advance(0.5); GF.LookAt(1); GF.Refill()
+local four = counts()
+w.abandon(104)
+local three = counts()
+w.abandon(103)
+local hidden = counts()
+w.accept(103, { { required = 2 } })
+local restored = counts()
+w.turnIn(103)
+emit({ four, three, hidden, restored, counts() })`);
+	assert.deepEqual(out, [[4, 4], [3, 3], [0, 2], [3, 3], [0, 2]]);
+});
+
+test('the off-route line closes with its × and comes back with more quests off the route', () => {
+	const out = run(`
+local off = { { quest = 101, title = "A" }, { quest = 102, title = "B" }, { quest = 103, title = "C" } }
+Polestar.RoutePlan.OffRoute = function() return off end
 local function step(i) GF.LookAt(i); stub.advance(0.5); GF.Refill(); stub.advance(0.5) end
 step(2)
 local before = line()
@@ -48,6 +73,6 @@ local same = line()
 off[4] = { quest = 104, title = "D" }
 step(2)
 local more = line()
-emit({ before = before ~= nil, closeShown = closeShown, after = after ~= nil, same = same ~= nil, more = more ~= nil })` }).emitted;
+emit({ before = before ~= nil, closeShown = closeShown, after = after ~= nil, same = same ~= nil, more = more ~= nil })`);
 	assert.deepEqual(out, { before: true, closeShown: true, after: false, same: false, more: true });
 });

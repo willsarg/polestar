@@ -3844,7 +3844,7 @@ GF.Part(function(GF)
 		-- The cleanup nudge (#2634): with OFF_ROUTE_NUDGE or more quests in the
 		-- log that no guide of the route uses (RoutePlan.OffRoute), one dim
 		-- line that opens them with an Abandon button each (UI.ShowQuestRoom
-		-- "offroute"). Worked out when the step changes, not on every refill.
+		-- "offroute"). Refresh on a new step or a change in quest log membership.
 		-- Off with the quest log notices (guideWindow.questLogNotices, #4112).
 		if GF.live and GF.On("leftOut") and GF.On("questLogNotices") and not mini then
 			if not sameFocus or model.offRoute == nil then
@@ -5031,6 +5031,17 @@ GF.Part(function(GF)
 		ns.On("PARTY_PROGRESS", whenReady(GF.Update))
 		-- The finished quests to hand in elsewhere changed off the step (RoutePlan, #3568): the row follows.
 		ns.On("CARRIED_CHANGED", whenReady(GF.Update))
+		-- Quest Room reads the current log. Drop the card's cached list when
+		-- a quest enters or leaves it, even on the same step (#6141). Ordinary
+		-- progress updates can keep the list.
+		local function logChanged()
+			if model.offRoute == nil then return end
+			model.offRoute = nil
+			if state == "steps" then GF.UpdateSoon() end
+		end
+		for _, event in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do
+			ns.RegisterEvent(event, logChanged)
+		end
 		-- A finished guide's card counts the quests in the log (GF.EndQuestLines):
 		-- one taken, handed in or abandoned paints it afresh. Only on that card.
 		ns.On("QUEST_LOG_REFRESH", function()
