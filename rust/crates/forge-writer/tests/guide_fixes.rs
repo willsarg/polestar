@@ -204,3 +204,36 @@ fn northshire_abbey_takes_mcbrides_follow_ups_before_brother_paxton() {
 	assert_eq!(first_two(after), first_two(&before), "the two earlier Abbey hand-ins stay where they are");
 	assert_eq!(after.lines().count(), before.lines().count(), "lines move, none is added or dropped");
 }
+
+// Stefaarn (#6557): Insane Druids (1012) moved into 30-40/02-desolace on 2026-12-11 without the barrow's mouth that
+// 06-wetlands leads to first (#1336), so the arrow went straight for the three druids below the hill again.
+#[test]
+fn insane_druids_in_desolace_lead_to_the_dordanil_barrow_dens_mouth_first_6557() {
+	let file = "forever/alliance/30-40/02-desolace.guide";
+	let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+	let before = std::fs::read_to_string(root.join("forge/seed/guides").join(file)).unwrap().replace("\r\n", "\n");
+	let all = document("data/guide-fixes.json");
+	// (Its records for this guide and for every guide: 06-wetlands' own are for the step that guide keeps.)
+	let here = |r: &&Value| r["at"]["quest"] == 1012 && (r["at"]["guide"].is_null() || r["at"]["guide"] == "forever/alliance/30-40/02-desolace");
+	let records = json!({ "fixes": all["fixes"].as_array().unwrap().iter().filter(here).collect::<Vec<_>>() });
+	let mouth = "  goto 75.95,75.45 map 1440 live \"The Dor'Danil Barrow Den\"";
+	let mut tree = BTreeMap::from([(file.to_string(), before.clone())]);
+	let write = |tree: &mut BTreeMap<String, String>| apply(tree, &[file.into()], &HashSet::from([1012]), Some("Alliance"), Records { places: None, guide_fixes: Some(&records) }, None);
+	let rows = write(&mut tree);
+	assert!(rows.iter().all(|r| r.state == "applied"), "{rows:?}");
+	let after = tree[file].clone();
+	let step: Vec<&str> = after.split("\nstep ").find(|s| s.lines().any(|l| l.trim_start().starts_with("kill 3940 quest 1012.1"))).unwrap().lines().collect();
+	let goals: Vec<&str> = step.iter().copied().filter(|l| l.trim_start().starts_with("goto ") || l.trim_start().starts_with("kill ")).collect();
+	assert_eq!(goals.len(), 4, "{step:?}");
+	assert_eq!(goals[0], mouth, "the mouth comes before the first druid: {step:?}");
+	for (goal, npc) in goals[1..].iter().zip([3940, 3941, 3942]) {
+		assert!(goal.trim_start().starts_with(&format!("kill {npc} quest 1012.")), "{step:?}");
+	}
+	let tips: Vec<&str> = step.iter().filter_map(|l| l.strip_prefix("  tip ")).collect();
+	assert_eq!(tips.len(), 1, "{step:?}");
+	assert!(tips[0].contains("inside The Dor'Danil Barrow Den") && tips[0].contains("go in at its mouth"), "{tips:?}");
+	let rest = |text: &str| text.lines().filter(|l| *l != mouth && !l.starts_with("  tip ")).map(str::to_string).collect::<Vec<_>>();
+	assert_eq!(rest(&after), rest(&before), "only the mouth and the step's tip change");
+	write(&mut tree);
+	assert_eq!(tree[file], after, "another writer pass adds no second mouth");
+}

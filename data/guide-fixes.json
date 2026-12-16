@@ -24851,6 +24851,33 @@
 				}
 			],
 			"issue": 6375
+		},
+		{
+			"id": "6557-dordanil-barrow-den-desolace-mouth",
+			"faction": "Alliance",
+			"at": {
+				"quest": 1012,
+				"goal": "objective",
+				"objective": 1,
+				"guide": "forever/alliance/30-40/02-desolace"
+			},
+			"rows": {
+				"before": [
+					"goto 75.95,75.45 map 1440 live \"The Dor'Danil Barrow Den\""
+				]
+			},
+			"note": "Insane Druids (1012) runs on 30-40/02-desolace's pass through eastern Ashenvale since 2026-12-11 (route-fixes), and its step there went straight from the Xavian satyrs to Taneel Darkwood (3940) with no point at the barrow's mouth, so the arrow led over the hill above the druids as it did before #1336. 06-wetlands keeps the mouth as a step of its own (1336-insane-druids-barrow-den, 4467-keep-06-wetlands-1012-objective); here the same point, 75.95,75.45, goes before kill 3940 in the druids' step.",
+			"source": [
+				{
+					"kind": "in-game-check",
+					"ref": "#6557 (Stefaarn, 0.5.0.2 Beta): on the step in The Dor'Danil Barrow Den, asked for the arrow to lead to the den's entrance; right spot zone map 1440, goto 75.87,75.36 live"
+				},
+				{
+					"kind": "in-game-check",
+					"ref": "#1336: Bennistrov at 76.02,75.40 (the barrow's mouth) asked for the arrow to lead to the cavern entrance"
+				}
+			],
+			"issue": 6557
 		}
 	]
 }

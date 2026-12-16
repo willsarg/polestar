@@ -2210,6 +2210,9 @@
 		"5890": { "tests": [
 			{ "cargo": "forge-writer", "target": "guide_fixes", "file": "rust/crates/forge-writer/tests/guide_fixes.rs", "test": "scaring_shaky_loops_reach_the_northern_mistvale_spawns_5890" }
 		] },
+		"6557": { "tests": [
+			{ "cargo": "forge-writer", "target": "guide_fixes", "file": "rust/crates/forge-writer/tests/guide_fixes.rs", "test": "insane_druids_in_desolace_lead_to_the_dordanil_barrow_dens_mouth_first_6557" }
+		] },
 		"5753": { "tests": [
 			{ "cargo": "forge-addontest", "target": "addontest", "file": "rust/crates/forge-addontest/tests/addontest/qol-target-list.rs", "test": "target_list_rows_and_the_mark_take_the_buttons_page_look_and_a_skin_s_action_button_hook" },
 			{ "cargo": "forge-addontest", "target": "addontest", "file": "rust/crates/forge-addontest/tests/addontest/qol-target-list.rs", "test": "target_list_preview_rows_and_their_models_keep_the_page_s_opacity_with_the_buttons_at_0_5753" }
