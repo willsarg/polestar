@@ -1993,6 +1993,7 @@ function resolveGoal(g, zoneMap, prev, data, err, warn, ctx = { sides: ['Allianc
 	let candidates = []; // entities whose spawns give coordinates
 	let checkKinds = null; // entities for the explicit-coordinates check
 	let questFields = false;
+	let fromQuestReward = false;
 	let passRares = false; // a collect whose rare tops its few droppers: the common ones lead (see onMap)
 	let dropLevel; // a collect's quest level: droppers far above it are passed over (see onMap)
 
@@ -2203,6 +2204,13 @@ function resolveGoal(g, zoneMap, prev, data, err, warn, ctx = { sides: ['Allianc
 				setIf(goal, 'npcName', optionalName('npc', g.npc));
 				candidates = [{ kind: 'npc', id: g.npc }];
 				checkKinds = candidates;
+				questFields = true;
+				break;
+			}
+			// A previous quest supplied this item. Its other droppers belong to
+			// a different route (Cyrus's hoard vs the elite drake).
+			fromQuestReward = data.mechanics?.[g.quest]?.params?.some((p) => p.drives && p.kind === 'item-from-other-quest' && p.item === g.item);
+			if (fromQuestReward) {
 				questFields = true;
 				break;
 			}
@@ -2905,7 +2913,7 @@ function resolveGoal(g, zoneMap, prev, data, err, warn, ctx = { sides: ['Allianc
 	setIf(goal, 'node', goalNode(data, goal, smartSides(ctx.sides, applicable(ctx.layers || []))));
 
 	// An authored search will place its targets after all its gotos are resolved. A lure row has no place: it shows at the step's waters.
-	if ((v === 'kill' || v === 'collect' || v === 'interact' || v === 'use') && goal.x === undefined && !goal.candidates && !g.nearest && !g.anywhere && !g.lure && !(ctx.loop && loopTarget(goal)) && !(ctx.areas && v === 'collect')) {
+	if ((v === 'kill' || v === 'collect' || v === 'interact' || v === 'use') && goal.x === undefined && !goal.candidates && !g.nearest && !g.anywhere && !g.lure && !fromQuestReward && !(ctx.loop && loopTarget(goal)) && !(ctx.areas && v === 'collect')) {
 		warn(ln, `\`${v}\` has no coordinates (no known spawns; add @x,y)`, 'add @x,y where the player finds the target (the map coordinates the game shows), so the arrow can lead there');
 	}
 	if (goal.grind !== undefined && goal.x === undefined) warn(ln, `\`grind ${goal.grind}\` has no known spawns here: the arrow keeps the step's goto`);

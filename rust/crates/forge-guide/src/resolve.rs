@@ -3576,6 +3576,7 @@ fn resolve_goal(g: &V, zone_map: &V, prev: &V, r: &mut R, ctx: &Ctx) -> V {
 	let mut candidates: Vec<V> = Vec::new();
 	let mut check_kinds: Option<Vec<V>> = None;
 	let mut quest_fields = false;
+	let mut from_quest_reward = false;
 	let mut pass_rares = false;
 	let mut drop_level = f64::NAN;
 	let sm = Smart { ctx, prev, v, ln: &ln };
@@ -3866,6 +3867,19 @@ fn resolve_goal(g: &V, zone_map: &V, prev: &V, r: &mut R, ctx: &Ctx) -> V {
 					set_if(&goal, "npcName", optional_name(r, "npc", &g.get("npc")));
 					candidates = vec![cand("npc", g.get("npc"))];
 					check_kinds = Some(candidates.clone());
+					quest_fields = true;
+					break 'sw;
+				}
+				// A previous quest supplied this item. Its other droppers belong to
+				// a different route (Cyrus's hoard vs the elite drake).
+				from_quest_reward = data
+					.mechanics
+					.get(&g.get("quest").to_js_string())
+					.get("params")
+					.items()
+					.iter()
+					.any(|p| p.get("drives").truthy() && p.get("kind").as_str() == Some("item-from-other-quest") && p.get("item").strict_eq(&g.get("item")));
+				if from_quest_reward {
 					quest_fields = true;
 					break 'sw;
 				}
@@ -4864,6 +4878,7 @@ fn resolve_goal(g: &V, zone_map: &V, prev: &V, r: &mut R, ctx: &Ctx) -> V {
 		&& !g.get("nearest").truthy()
 		&& !g.get("anywhere").truthy()
 		&& !g.get("lure").truthy()
+		&& !from_quest_reward
 		&& !(ctx.loop_ && loop_target(&goal))
 		&& !(ctx.areas && v == "collect")
 	{

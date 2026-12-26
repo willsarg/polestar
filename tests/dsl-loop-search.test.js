@@ -118,3 +118,17 @@ test('common and verified droppers exclude camps four levels above the route', (
 		assert.ok((goal.spots || []).every((s) => s.x < 60));
 	}
 });
+
+test('a quest reward in the bags takes no dropper from another way of getting the same item', () => {
+	const tables = require('./fixtures/dsl/spawn-coverage.json');
+	const params = [{ kind: 'item-from-other-quest', item: 95940, drives: true }];
+	const data = new Data({ ...tables, mechanics: { quests: { 95940: { params } } } });
+	const r = compile(guideText(['step Camp', '  accept 95940 @20,20', '  collect 95940 quest 95940.1', '  collect 95940 x5']), data);
+	assert.deepEqual(r.errors, [], r.text);
+	const [, reward, farm] = goalsOf(r);
+	assert.equal(reward.from, undefined);
+	assert.equal(reward.fromNpcs, undefined);
+	assert.equal(reward.x, undefined);
+	assert.equal(reward.oi, 1);
+	assert.ok(farm.fromNpcs.length);
+});

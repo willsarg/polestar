@@ -286,3 +286,17 @@ fn a_labeled_loop_rejects_unknown_forward_and_overlapping_ranges() {
 		assert!(out.contains(expected), "{out}");
 	}
 }
+
+#[test]
+fn a_quest_reward_in_the_bags_takes_no_dropper_from_another_source_of_the_same_item() {
+	let mut tables: serde_json::Map<String, Value> = serde_json::from_slice(&std::fs::read(fixtures().join("spawn-coverage.json")).unwrap()).unwrap();
+	tables.insert("mechanics".into(), json!({"quests":{"95940":{"params":[{"kind":"item-from-other-quest","item":95940,"drives":true}]}}}));
+	let text = guide_text(&["step Camp", "  accept 95940 @20,20", "  collect 95940 quest 95940.1", "  collect 95940 x5"]);
+	let r = compile_with(&text, &data_from(&tables, Value::Null, Value::Null));
+	assert!(r.errors.is_empty(), "{}", r.text);
+	let goals = &r.steps()[0]["goals"];
+	let reward = &goals[1];
+	assert!(reward["from"].is_null() && reward["fromNpcs"].is_null() && reward["x"].is_null(), "{reward}");
+	assert_eq!(reward["oi"], 1);
+	assert!(!goals[2]["fromNpcs"].as_array().unwrap().is_empty());
+}
